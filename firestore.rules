@@ -1,0 +1,25 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Users can only read/write their own data
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Meals belong to users and can be managed by them
+    match /users/{userId}/meals/{mealId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Analysis results are tied to meals
+    match /users/{userId}/meals/{mealId}/analysis/{analysisId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Admin users can read all data
+    match /users/{userId} {
+      allow read: if request.auth != null &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'ADMIN';
+    }
+  }
+}

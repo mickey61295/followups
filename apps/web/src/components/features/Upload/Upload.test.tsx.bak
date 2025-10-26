@@ -1,0 +1,103 @@
+import { render, screen, fireEvent, waitFor, vi } from '@testing-library/react'
+import { UploadProgress } from '../UploadProgress'
+import { ImageUploadService } from '@/services/storage/imageUpload'
+
+// Mock the upload context and service
+const mockUploadContext = {
+  user: null,
+  uploadProgress: { progress: 0, bytesTransferred: 0, totalBytes: 1000, status: 'pending' },
+  onProgress: vi.fn()
+}
+
+const mockImageUploadService = {
+  uploadImage: vi.fn(),
+  uploadImageFromBlob: vi.fn().mockResolvedValue({ url: 'https://test-image-url', filename: 'test-image.jpg' }),
+  uploadImage: vi.fn().mockResolvedValue({ url: 'https://test-blob-url', filename: 'test-image.jpg', size: 1024000 }),
+  resumeUpload: vi.fn().mockResolvedValue({ url: 'https://test-resume-url', filename: 'test-image.jpg' })
+}
+
+vi.mock('@/services/storage/imageUpload', () => ({
+  ImageUploadService: vi.fn().mockImplementation({
+    uploadImage: mockImageUploadService.uploadImage,
+    uploadImageFromBlob: mockImageUploadService.uploadImageFromBlob,
+    default: new ImageUploadService()
+  })
+}))
+
+describe('Upload Component', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('renders UploadProgress component with initial state', () => {
+    render(<UploadProgress />)
+
+    const progressElement = screen.getByRole('progressbar')
+    expect(progressElement).toBeInTheDocument()
+    expect(progressElement).toHaveAttribute('aria-valuenow', '0')
+  })
+
+  it('updates progress during upload', async () => {
+    const newProgress = { progress: 25, bytesTransferred: 2500, totalBytes: 10000, status: 'uploading' }
+
+    mockUploadContext.uploadProgress.value = newProgress
+
+    render(<UploadProgress progress={progress} />)
+
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '25')
+  })
+
+  // Wait for progress update
+    await waitFor(() => {
+      expect(mockUploadContext.onProgress).toHaveBeenCalled()
+    })
+
+    // Verify progress was updated in the component
+    expect(progressElement).toHaveAttribute('aria-valuenow', '25')
+  })
+
+  it('shows success state', async () => {
+    const successProgress = { progress: 100, bytesTransferred: 10000, status: 'completed' }
+
+    mockUploadContext.uploadProgress.value = successProgress
+
+    render(<UploadProgress progress={progress} />)
+
+    expect(screen.getByText('Upload completed!')).toBeInTheDocument()
+    })
+
+  it('handles upload completion', async () => {
+    const successProgress = { progress: 100, bytesTransferred: 10000, status: 'completed' }
+
+    mockUploadContext.uploadProgress.value = successProgress
+
+    render(<UploadProgress progress={progress} />)
+
+    // Wait for completion to be shown
+    await waitFor(() => {
+      expect(screen.getByText('Upload completed!')).toBeInTheDocument()
+    })
+  })
+
+  it('allows resuming interrupted uploads', async () => {
+    render(<UploadProgress />)
+
+    // Click resume button after it becomes available
+    const resumeButton = screen.getByRole('button', { name: /resume/i })
+    fireEvent.click(resumeButton)
+
+    await waitFor(() => {
+      expect(mockImageUploadService.resumeUpload).toHaveBeenCalledWith('test-upload-1')
+    })
+
+    // Simulate upload service returning a network error
+    mockImageUploadService.uploadImage.mockImplementation.uploadImage.mock.calls[0][1].push({ reason: 'network_error', uploadTaskId: 'test-upload-1' })
+
+    // The component should show error state
+    await waitFor(() => {
+      expect(screen.getByText('Storage quota exceeded')).toBeInTheDocument()
+    })
+
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '25')
+  })
+})

@@ -1,0 +1,38 @@
+{
+  "name": "diet-followup",
+  "version": "1.0.0",
+  "description": "AI-powered diet tracking app with meal photo analysis",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev:web\" \"npm run dev:functions\"",
+    "dev:web": "cd apps/web && npm run dev",
+    "dev:functions": "cd apps/functions && npm run dev",
+    "build": "npm run build:web && npm run build:functions",
+    "build:web": "cd apps/web && npm run build",
+    "build:functions": "cd apps/functions && npm run build",
+    "test": "npm run test:web && npm run test:functions",
+    "test:web": "cd apps/web && npm run test",
+    "test:functions": "cd apps/functions && npm run test",
+    "lint": "npm run lint:web && npm run lint:functions",
+    "lint:web": "cd apps/web && npm run lint",
+    "lint:functions": "cd apps/functions && npm run lint",
+    "format": "prettier --write \"**/*.{ts,tsx,json,md}\"",
+    "type-check": "npm run type-check:web && npm run type-check:functions",
+    "type-check:web": "cd apps/web && npm run type-check",
+    "type-check:functions": "cd apps/functions && npm run type-check",
+    "prepare": "husky install"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "husky": "^8.0.3",
+    "prettier": "^3.1.1"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  }
+}
